@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Investment NPV Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ecedf5; --panel:#fafafd; --ink:#171a33; --muted:#585c7e; --line:#cfd1e3;
+  --accent:#3b3fa8; --accent-ink:#ffffff; --good:#17694f; --good-bg:#d6eee5; --bad:#a63a22; --bad-bg:#f6dcd4; --neutral-bg:#e1e2ee;
+  --bar-a:#3b3fa8; --bar-b:#d59a2b;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1122; --panel:#171a33; --ink:#e7e8f6; --muted:#9a9ec6; --line:#2c3058;
+    --accent:#9aa0ff; --accent-ink:#10122a; --good:#7fe0bd; --good-bg:#15402f; --bad:#ff9b80; --bad-bg:#4a2219; --neutral-bg:#252849;
+    --bar-a:#9aa0ff; --bar-b:#f0bd57;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1122; --panel:#171a33; --ink:#e7e8f6; --muted:#9a9ec6; --line:#2c3058;
+  --accent:#9aa0ff; --accent-ink:#10122a; --good:#7fe0bd; --good-bg:#15402f; --bad:#ff9b80; --bad-bg:#4a2219; --neutral-bg:#252849;
+  --bar-a:#9aa0ff; --bar-b:#f0bd57;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;font-variant-numeric:tabular-nums}
+main{max-width:980px;margin:0 auto;padding:40px 20px 56px}
+h1{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.15;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+.lede{margin:0 0 28px;color:var(--muted);max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.field{margin-bottom:18px}
+label{display:block;font-weight:600;font-size:.95rem;margin-bottom:6px}
+select{width:100%;appearance:none;-webkit-appearance:none;font:inherit;font-size:1.05rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 40px 11px 14px;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px,6px 6px;background-repeat:no-repeat}
+select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+button{font:inherit;font-weight:600;background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:10px;padding:9px 14px;cursor:pointer}
+button:hover{background:var(--accent);color:var(--accent-ink)}
+.hero{margin:0 0 18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.hero .k{color:var(--muted);font-size:.95rem;margin:0}
+.hero .v{font-size:clamp(2.2rem,7vw,3.2rem);font-weight:700;line-height:1.1;margin:2px 0 8px;letter-spacing:-.02em}
+.badge{display:inline-block;font-weight:700;font-size:1.05rem;padding:6px 14px;border-radius:999px}
+.badge.accept{background:var(--good-bg);color:var(--good)}
+.badge.reject{background:var(--bad-bg);color:var(--bad)}
+.badge.flat{background:var(--neutral-bg);color:var(--ink)}
+.why{margin:10px 0 0;color:var(--muted);font-size:.92rem}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:22px}
+@media (max-width:480px){.stats{grid-template-columns:1fr}}
+.stat .k{color:var(--muted);font-size:.9rem;margin:0}
+.stat .v{font-size:1.45rem;font-weight:600;margin:0;line-height:1.25}
+.stat .s{font-size:.85rem;color:var(--muted);margin:2px 0 0}
+.cmp h2{font-size:.95rem;font-weight:600;margin:0 0 10px}
+.row{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:10px;margin-bottom:8px;font-size:.9rem}
+.track{height:22px;background:var(--neutral-bg);border-radius:6px;overflow:hidden;position:relative}
+.track span{display:block;height:100%;transition:width .25s;border-radius:6px}
+.track b{position:absolute;right:8px;top:0;line-height:22px;font-size:.8rem;font-weight:600;color:var(--ink)}
+#b1{background:var(--bar-a);opacity:.85}
+#b2{background:var(--bar-b);opacity:.9}
+@media (prefers-reduced-motion:reduce){.track span{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Investment NPV calculator</h1>
+  <p class="lede">Choose the project details. The calculator discounts each year&rsquo;s cash inflow and the salvage value, then compares them with the initial investment.</p>
+  <div class="grid">
+    <section class="panel" aria-label="Project inputs">
+      <div class="field"><label for="inv">Initial investment</label><select id="inv"></select></div>
+      <div class="field"><label for="cf">Annual cash inflow</label><select id="cf"></select><p class="hint">Received at the end of each year.</p></div>
+      <div class="field"><label for="rate">Discount rate</label><select id="rate"></select></div>
+      <div class="field"><label for="life">Project life</label><select id="life"></select></div>
+      <div class="field"><label for="salv">Salvage value</label><select id="salv"></select><p class="hint">Received at the end of the final year.</p></div>
+      <button type="button" id="reset">Reset to example</button>
+    </section>
+    <section class="panel" aria-live="polite" aria-label="Results">
+      <div class="hero">
+        <p class="k">Net present value</p>
+        <p class="v" id="npv">$0</p>
+        <span class="badge" id="badge"></span>
+        <p class="why" id="why"></p>
+      </div>
+      <div class="stats">
+        <div class="stat"><p class="k">Internal rate of return (IRR)</p><p class="v" id="irr">0%</p><p class="s" id="irrNote"></p></div>
+        <div class="stat"><p class="k">Payback period</p><p class="v" id="pb">0</p><p class="s" id="pbNote"></p></div>
+        <div class="stat"><p class="k">Discounted payback</p><p class="v" id="dpb">0</p><p class="s">Uses the discount rate</p></div>
+        <div class="stat"><p class="k">Total cash received</p><p class="v" id="tot">$0</p><p class="s" id="totNote"></p></div>
+      </div>
+      <div class="cmp">
+        <h2>Present value of what you get vs. what you pay</h2>
+        <div class="row"><span>Cash inflows</span><div class="track"><span id="b1"></span><b id="t1"></b></div></div>
+        <div class="row"><span>Investment</span><div class="track"><span id="b2"></span><b id="t2"></b></div></div>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+var D={inv:250000,cf:60000,rate:10,life:7,salv:0};
+var usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+var $=function(id){return document.getElementById(id)};
+function money(v){return (v<0?'\u2212':'')+usd.format(Math.abs(v))}
+function fill(id,vals,label,def){
+  var el=$(id);
+  vals.forEach(function(v){var o=document.createElement('option');o.value=String(v);o.textContent=label(v);if(v===def)o.selected=true;el.appendChild(o)});
+  el.addEventListener('change',update);
+}
+var invs=[];for(var a=50000;a<=1000000;a+=(a<500000?10000:50000))invs.push(a);
+var cfs=[];for(var c=5000;c<=300000;c+=(c<100000?5000:10000))cfs.push(c);
+var rates=[];for(var r=1;r<=25;r+=0.5)rates.push(r);
+var lives=[];for(var l=1;l<=30;l++)lives.push(l);
+var salvs=[0];for(var s=5000;s<=200000;s+=(s<50000?5000:10000))salvs.push(s);
+fill('inv',invs,money,D.inv);
+fill('cf',cfs,money,D.cf);
+fill('rate',rates,function(v){return v.toFixed(1)+'%'},D.rate);
+fill('life',lives,function(v){return v+(v===1?' year':' years')},D.life);
+fill('salv',salvs,function(v){return v===0?'$0 (none)':money(v)},D.salv);
+
+function pv(rate,I,cf,n,S){
+  var t,sum=-I;
+  for(t=1;t<=n;t++)sum+=cf/Math.pow(1+rate,t);
+  return sum+S/Math.pow(1+rate,n);
+}
+function irr(I,cf,n,S){
+  var lo=-0.99,hi=10;
+  var flo=pv(lo,I,cf,n,S),fhi=pv(hi,I,cf,n,S);
+  if(flo<0)return null;
+  if(fhi>0)return Infinity;
+  for(var i=0;i<200;i++){
+    var mid=(lo+hi)/2,f=pv(mid,I,cf,n,S);
+    if(f>0)lo=mid;else hi=mid;
+  }
+  return (lo+hi)/2;
+}
+function yrs(x){
+  var y=Math.floor(x),m=Math.round((x-y)*12);
+  if(m===12){y++;m=0}
+  var out=[];
+  if(y)out.push(y+(y===1?' year':' years'));
+  if(m||!y)out.push(m+(m===1?' month':' months'));
+  return out.join(' ');
+}
+function payback(I,cf,n,S,rate){
+  var cum=0,t,flow,prev;
+  for(t=1;t<=n;t++){
+    flow=(cf+(t===n?S:0))/Math.pow(1+rate,t);
+    prev=cum;cum+=flow;
+    if(cum>=I){
+      var need=I-prev;
+      var cashOnly=cf/Math.pow(1+rate,t);
+      var viaS=(t===n&&S>0&&need>cashOnly);
+      var frac=viaS?1:(cashOnly>0?need/cashOnly:1);
+      return {t:t-1+Math.min(1,frac),viaSalvage:viaS};
+    }
+  }
+  return null;
+}
+function update(){
+  var I=+$('inv').value,cf=+$('cf').value,rate=+$('rate').value/100,n=+$('life').value,S=+$('salv').value;
+  var npv=pv(rate,I,cf,n,S);
+  var pvIn=npv+I;
+  var rounded=Math.round(npv);
+
+  $('npv').textContent=money(rounded);
+  var b=$('badge');
+  if(rounded>0){b.className='badge accept';b.textContent='Accept';$('why').textContent='NPV is positive, so the project earns more than the '+(rate*100).toFixed(1)+'% required return.'}
+  else if(rounded<0){b.className='badge reject';b.textContent='Reject';$('why').textContent='NPV is negative, so the project earns less than the '+(rate*100).toFixed(1)+'% required return.'}
+  else{b.className='badge flat';b.textContent='Break-even';$('why').textContent='NPV is zero, so the project earns exactly the required return.'}
+
+  var R=irr(I,cf,n,S);
+  if(R===null){$('irr').textContent='Not defined';$('irrNote').textContent='Cash received never covers the investment'}
+  else if(R===Infinity){$('irr').textContent='Over 1,000%';$('irrNote').textContent='Far above the '+(rate*100).toFixed(1)+'% required return'}
+  else{
+    $('irr').textContent=(R*100).toFixed(1)+'%';
+    $('irrNote').textContent=(R>rate?'Above':(R<rate?'Below':'Equal to'))+' the '+(rate*100).toFixed(1)+'% discount rate';
+  }
+
+  var simple=null,sum=0;
+  for(var t=1;t<=n;t++){
+    var f=cf+(t===n?S:0);
+    if(sum+f>=I){
+      var viaS=(t===n&&S>0&&sum+cf<I);
+      simple={t:t-1+(viaS?1:(I-sum)/cf),viaSalvage:viaS};break;
+    }
+    sum+=f;
+  }
+  if(simple){
+    $('pb').textContent=yrs(simple.t);
+    $('pbNote').textContent=simple.viaSalvage?'Reached only with the salvage value':'Simple, undiscounted';
+  }else{
+    $('pb').textContent='Not recovered';$('pbNote').textContent='Within the '+n+'-year project life';
+  }
+  var d=payback(I,cf,n,S,rate);
+  $('dpb').textContent=d?yrs(d.t):'Not recovered';
+
+  var tot=cf*n+S;
+  $('tot').textContent=money(tot);
+  $('totNote').textContent=tot>=I?'Net of investment: '+money(tot-I):'Short of the investment by '+money(I-tot);
+
+  var mx=Math.max(pvIn,I,1);
+  $('b1').style.width=(pvIn/mx*100)+'%';$('b2').style.width=(I/mx*100)+'%';
+  $('t1').textContent=money(Math.round(pvIn));$('t2').textContent=money(I);
+}
+$('reset').addEventListener('click',function(){
+  $('inv').value=String(D.inv);$('cf').value=String(D.cf);$('rate').value=String(D.rate);
+  $('life').value=String(D.life);$('salv').value=String(D.salv);update();
+});
+update();
+</script>
+</body>
+</html>

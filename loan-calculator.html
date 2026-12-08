@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loan Payment Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9f0ee; --panel:#f8fbfa; --ink:#0f2a26; --muted:#52706a; --line:#c6d6d1;
+  --accent:#176b58; --accent-ink:#ffffff; --interest:#c2562b; --save:#176b58; --save-bg:#d7ece5;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1a18; --panel:#132624; --ink:#e4f0ed; --muted:#97b3ac; --line:#27413d;
+    --accent:#4fc2a5; --accent-ink:#06201b; --interest:#f08a5d; --save:#7fe0c5; --save-bg:#17413a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1a18; --panel:#132624; --ink:#e4f0ed; --muted:#97b3ac; --line:#27413d;
+  --accent:#4fc2a5; --accent-ink:#06201b; --interest:#f08a5d; --save:#7fe0c5; --save-bg:#17413a;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;font-variant-numeric:tabular-nums}
+main{max-width:980px;margin:0 auto;padding:40px 20px 56px}
+h1{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.15;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+.lede{margin:0 0 28px;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.field{margin-bottom:18px}
+.field:last-of-type{margin-bottom:0}
+label{display:block;font-weight:600;font-size:.95rem;margin-bottom:6px}
+select{width:100%;appearance:none;-webkit-appearance:none;font:inherit;font-size:1.05rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 40px 11px 14px;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px,6px 6px;background-repeat:no-repeat}
+select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+button{font:inherit;font-weight:600;margin-top:20px;background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:10px;padding:9px 14px;cursor:pointer}
+button:hover{background:var(--accent);color:var(--accent-ink)}
+.hero{margin:0 0 18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.hero .k{color:var(--muted);font-size:.95rem;margin:0}
+.hero .v{font-size:clamp(2.2rem,7vw,3.2rem);font-weight:700;line-height:1.1;margin:2px 0 4px;letter-spacing:-.02em}
+.hero .s{margin:0;color:var(--muted);font-size:.92rem}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+@media (max-width:480px){.stats{grid-template-columns:1fr}}
+.stat .k{color:var(--muted);font-size:.9rem;margin:0}
+.stat .v{font-size:1.45rem;font-weight:600;margin:0;line-height:1.25}
+.stat .s{font-size:.85rem;color:var(--muted);margin:2px 0 0}
+.stat.save{background:var(--save-bg);border-radius:10px;padding:10px 12px}
+.stat.save .v{color:var(--save)}
+.split{height:14px;border-radius:7px;overflow:hidden;display:flex;background:var(--line)}
+.split span{display:block;height:100%;transition:width .25s}
+#bp{background:var(--accent)}
+#bi{background:var(--interest)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:.88rem;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+@media (prefers-reduced-motion:reduce){.split span{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Loan payment calculator</h1>
+  <p class="lede">Pick a loan amount, rate, term and extra monthly payment. The results update as you choose.</p>
+  <div class="grid">
+    <section class="panel" aria-label="Loan details">
+      <div class="field"><label for="amount">Loan amount</label><select id="amount"></select></div>
+      <div class="field"><label for="rate">Annual interest rate</label><select id="rate"></select></div>
+      <div class="field"><label for="term">Loan term</label><select id="term"></select></div>
+      <div class="field"><label for="extra">Extra monthly payment</label><select id="extra"></select>
+        <p class="hint">Extra money goes straight to principal.</p></div>
+      <button type="button" id="reset">Reset to example</button>
+    </section>
+    <section class="panel" aria-live="polite" aria-label="Results">
+      <div class="hero">
+        <p class="k">Monthly payment</p>
+        <p class="v" id="pmt">$0</p>
+        <p class="s" id="pmtNote"></p>
+      </div>
+      <div class="stats">
+        <div class="stat"><p class="k">Total interest paid</p><p class="v" id="int">$0</p><p class="s" id="intNote"></p></div>
+        <div class="stat"><p class="k">Time to pay off</p><p class="v" id="time">0</p><p class="s" id="timeNote"></p></div>
+        <div class="stat save"><p class="k">Interest saved by extra payments</p><p class="v" id="saved">$0</p><p class="s" id="savedNote"></p></div>
+        <div class="stat"><p class="k">Total paid</p><p class="v" id="total">$0</p><p class="s">Principal plus interest</p></div>
+      </div>
+      <div class="split" role="img" aria-label="Share of total paid that is principal versus interest"><span id="bp"></span><span id="bi"></span></div>
+      <div class="legend"><span><i class="dot" style="background:var(--accent)"></i><span id="lp"></span></span><span><i class="dot" style="background:var(--interest)"></i><span id="li"></span></span></div>
+    </section>
+  </div>
+</main>
+<script>
+var DEFAULTS={amount:250000,rate:6,term:30,extra:0};
+var usd0=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+var usd2=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
+var $=function(id){return document.getElementById(id)};
+
+function fill(id,values,label,def){
+  var el=$(id);
+  values.forEach(function(v){
+    var o=document.createElement('option');
+    o.value=String(v);o.textContent=label(v);
+    if(v===def)o.selected=true;
+    el.appendChild(o);
+  });
+  el.addEventListener('change',update);
+}
+var amounts=[];for(var a=50000;a<=1000000;a+=(a<500000?10000:50000))amounts.push(a);
+var rates=[];for(var r=1;r<=12;r+=0.25)rates.push(r);
+var terms=[5,10,15,20,25,30,35,40];
+var extras=[0,50,100,150,200,250,300,400,500,600,750,1000,1500,2000];
+fill('amount',amounts,function(v){return usd0.format(v)},DEFAULTS.amount);
+fill('rate',rates,function(v){return v.toFixed(2)+'%'},DEFAULTS.rate);
+fill('term',terms,function(v){return v+' years'},DEFAULTS.term);
+fill('extra',extras,function(v){return v===0?'$0 (none)':usd0.format(v)},DEFAULTS.extra);
+
+function simulate(P,r,pmt,extra,cap){
+  var bal=P,months=0,interest=0;
+  while(bal>0.005&&months<cap){
+    var i=bal*r;interest+=i;
+    var pay=pmt+extra;
+    if(pay>=bal+i){bal=0}else{bal=bal+i-pay}
+    months++;
+  }
+  return {months:months,interest:interest};
+}
+function span(m){
+  var y=Math.floor(m/12),mo=m%12,out=[];
+  if(y)out.push(y+(y===1?' year':' years'));
+  if(mo||!y)out.push(mo+(mo===1?' month':' months'));
+  return out.join(' ');
+}
+function update(){
+  var P=+$('amount').value,rate=+$('rate').value,years=+$('term').value,extra=+$('extra').value;
+  var n=years*12,r=rate/1200;
+  var pmt=r===0?P/n:P*r/(1-Math.pow(1+r,-n));
+  var base=simulate(P,r,pmt,0,n+1);
+  var withX=extra>0?simulate(P,r,pmt,extra,n+1):base;
+  var saved=Math.max(0,base.interest-withX.interest);
+  var monthsSaved=Math.max(0,base.months-withX.months);
+  var total=P+withX.interest;
+
+  $('pmt').textContent=usd2.format(pmt);
+  $('pmtNote').textContent=extra>0?'Plus '+usd0.format(extra)+' extra = '+usd2.format(pmt+extra)+' per month':'Principal and interest, before taxes and insurance';
+  $('int').textContent=usd0.format(withX.interest);
+  $('intNote').textContent=extra>0?'Without extra: '+usd0.format(base.interest):'Over the full term';
+  $('time').textContent=span(withX.months);
+  $('timeNote').textContent=extra>0?(monthsSaved>0?span(monthsSaved)+' sooner than '+years+' years':'Same as the '+years+'-year term'):'Matches the '+years+'-year term';
+  $('saved').textContent=usd0.format(saved);
+  $('savedNote').textContent=extra>0?'Compared with paying only the required amount':'Choose an extra payment to see savings';
+  $('total').textContent=usd0.format(total);
+
+  var pp=P/total*100,ip=100-pp;
+  $('bp').style.width=pp+'%';$('bi').style.width=ip+'%';
+  $('lp').textContent='Principal '+usd0.format(P)+' ('+pp.toFixed(0)+'%)';
+  $('li').textContent='Interest '+usd0.format(withX.interest)+' ('+ip.toFixed(0)+'%)';
+}
+$('reset').addEventListener('click',function(){
+  $('amount').value=String(DEFAULTS.amount);$('rate').value=String(DEFAULTS.rate);
+  $('term').value=String(DEFAULTS.term);$('extra').value=String(DEFAULTS.extra);update();
+});
+update();
+</script>
+</body>
+</html>
